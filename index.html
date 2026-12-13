@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TriTrening — panel</title>
+<title>TriTraining — panel</title>
 <style>
 :root{--bg:#0e0f11;--card:#1a1b1e;--card2:#232428;--line:#2a2b2f;--text:#f2f2f2;--muted:#8e9096;--quiet:#3a3c41;--track:#2c2d31;--green:#7ed957;--yellow:#f5c84c;--orange:#f59a3a;--red:#ef5a5a;--blue:#5aa9f5;--swim:#2ec5d3;--bike:#ef6fb1;--run:#f59a3a;--other:#b48cf2;--fs:16px}
 body.bigtext{--fs:20px}
@@ -109,7 +109,7 @@ tr.w.hl{background:#2a2c31}tr.w.hl td:first-child{box-shadow:inset 3px 0 0 #ffff
 </head>
 <body>
 <header><div class="bar">
-  <div class="logo">⚡ TriTrening</div>
+  <div class="logo">⚡ TriTraining</div>
   <nav id="tabs">
     <button data-t="dzis" class="on">Dziś</button><button data-t="postep">Postęp</button>
     <button data-t="treningi">Aktywności</button><button data-t="plan">Plan</button><button data-t="zdrowie">Zdrowie</button>
@@ -120,9 +120,9 @@ tr.w.hl{background:#2a2c31}tr.w.hl td:first-child{box-shadow:inset 3px 0 0 #ffff
 </div></header>
 <main id="app">
   <div class="empty"><div class="card">
-    <h2>Panel TriTrening</h2>
+    <h2>Panel TriTraining</h2>
     <p>Ta strona nie ma jeszcze danych. Na telefonie: Ustawienia → Panel na komputerze → wybierz folder na iCloud Drive.</p>
-    <p>Potem otwórz <b>TriTrening-panel.html</b> z tego folderu — dane są zapisane w samej stronie, a ona odświeża się sama.</p>
+    <p>Potem otwórz <b>TriTraining-panel.html</b> z tego folderu — dane są zapisane w samej stronie, a ona odświeża się sama.</p>
   </div></div>
 </main>
 <script id="dane" type="application/json"></script>
@@ -669,7 +669,7 @@ $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) locatio
 $('#bigBtn').onclick = () => { document.body.classList.toggle('bigtext'); try { localStorage.big = document.body.classList.contains('bigtext') ? '1' : '' } catch {} };
 try { if (localStorage.big) document.body.classList.add('bigtext'); } catch {}
 
-function load(text) { try { DATA = JSON.parse(text); } catch (e) { alert('To nie jest plik TriTrening-dane.json'); return; } route(); }
+function load(text) { try { DATA = JSON.parse(text); } catch (e) { alert('To nie jest plik TriTraining-dane.json'); return; } route(); }
 
 // Dane zapisane przez telefon w samej stronie.
 const EMB = document.getElementById('dane').textContent.trim();
@@ -700,7 +700,7 @@ try { if (sessionStorage.scroll) { scrollTo(0, +sessionStorage.scroll); sessionS
 #ck-out-wrap{position:fixed;right:10px;bottom:10px;z-index:40;font:12px -apple-system,Segoe UI,sans-serif;opacity:.75;display:flex;gap:8px;align-items:center}
 #ck-out .apple-auth-button{transform:scale(.8);transform-origin:right center}
 </style>
-<div id="ck-bar"><div class="box"><h1>⚡ TriTrening</h1><p id="ck-msg">Łączę z iCloud…</p><div id="ck-in"></div>
+<div id="ck-bar"><div class="box"><h1>⚡ TriTraining</h1><p id="ck-msg">Łączę z iCloud…</p><div id="ck-in"></div>
 <p class="priv">Logowanie odbywa się w oknie Apple — ta strona nie widzi ani nie zapisuje Twojego hasła. Dane są pobierane prosto z Twojego iCloud do tej przeglądarki; nie ma serwera ani kopii u autora aplikacji.</p></div></div>
 <div id="ck-out-wrap"><span id="ck-stamp"></span> <span id="ck-out"></span></div>
 <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
