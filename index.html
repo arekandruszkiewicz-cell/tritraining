@@ -749,7 +749,8 @@ try { if (sessionStorage.scroll) { scrollTo(0, +sessionStorage.scroll); sessionS
     if (user) fetchData(); else say('Zaloguj się swoim Apple ID — zobaczysz dane z telefonu.');
     container.whenUserSignsIn().then(fetchData);
     container.whenUserSignsOut().then(() => { say('Wylogowano.'); });
-  });
+  }).catch(e => say('Logowanie odrzucone przez Apple: ' + (e && (e.message || e.reason) || e) + ' (środowisko: ' + (C.environment || 'production') + '). Token API musi być utworzony dla tego środowiska w CloudKit Dashboard.'));
+  window.addEventListener('unhandledrejection', e => say('Błąd: ' + (e.reason && (e.reason.message || e.reason.reason) || e.reason)));
 })();
 </script>
 </body>
