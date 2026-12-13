@@ -695,21 +695,26 @@ try { if (sessionStorage.scroll) { scrollTo(0, +sessionStorage.scroll); sessionS
 #ck-bar h1{font-size:26px;margin:0}
 #ck-bar p{margin:0;opacity:.85;line-height:1.5}
 #ck-bar .priv{font-size:13px;opacity:.6;margin-top:10px}
-#ck-in{display:flex;justify-content:center;width:100%;min-height:40px}
-#ck-in .apple-auth-button,#ck-out .apple-auth-button{margin:0 auto!important;border-color:#8a8f98!important}
+#ck-in,#ck-out{position:absolute;left:-9999px;top:0;width:260px;height:44px;overflow:hidden}
+#ck-go{display:none;min-width:240px;height:46px;padding:0 24px;border-radius:10px;border:1px solid #8a8f98;background:#fff;color:#000;font:600 17px -apple-system,Segoe UI,sans-serif;cursor:pointer}
+#ck-go:hover{background:#e9eaee}
+#ck-so{display:none;background:none;border:1px solid #444b57;border-radius:8px;color:#c9ced6;padding:4px 10px;font:12px -apple-system,Segoe UI,sans-serif;cursor:pointer}
 #ck-out-wrap{position:fixed;right:10px;bottom:10px;z-index:40;font:12px -apple-system,Segoe UI,sans-serif;opacity:.75;display:flex;gap:8px;align-items:center}
 #ck-out .apple-auth-button{transform:scale(.8);transform-origin:right center}
 </style>
-<div id="ck-bar" class="on"><div class="box"><h1>⚡ TriTraining</h1><p id="ck-msg">Łączę z iCloud…</p><div id="ck-in"></div>
+<div id="ck-bar" class="on"><div class="box"><h1>⚡ TriTraining</h1><p id="ck-msg">Łączę z iCloud…</p><button id="ck-go" type="button">Zaloguj się przez Apple ID</button><div id="ck-in"></div>
 <p class="priv">Logowanie odbywa się w oknie Apple — ta strona nie widzi ani nie zapisuje Twojego hasła. Dane są pobierane prosto z Twojego iCloud do tej przeglądarki; nie ma serwera ani kopii u autora aplikacji.</p></div></div>
-<div id="ck-out-wrap"><span id="ck-stamp"></span> <span id="ck-out"></span></div>
+<div id="ck-out-wrap"><span id="ck-stamp"></span> <button id="ck-so" type="button">Wyloguj</button><span id="ck-out"></span></div>
 <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
 <script src="config.js"></script>
 <script>
 (function () {
   const C = window.PANEL_CONFIG || {};
   const bar = document.getElementById('ck-bar'), msg = document.getElementById('ck-msg');
-  const say = (t, show = true) => { msg.textContent = t; bar.classList.toggle('on', show); };
+  const go = document.getElementById('ck-go'), so = document.getElementById('ck-so');
+  const say = (t, show = true) => { msg.textContent = t; bar.classList.toggle('on', show); go.style.display = 'none'; };
+  const press = sel => { const el = document.querySelector(sel + ' .apple-auth-button') || document.querySelector(sel + ' > *'); if (el) el.click(); };
+  go.onclick = () => press('#ck-in'); so.onclick = () => press('#ck-out');
   if (typeof CloudKit === 'undefined') { say('Nie udało się załadować skryptu Apple (CloudKit). Wyłącz blokadę reklam lub śledzenia dla tej strony i odśwież ją.'); return; }
   window.addEventListener('error', e => say('Błąd strony: ' + (e.message || e)));
   if (!C.apiToken) { say('Brak klucza API w config.js — patrz docs/panel/README.md.'); return; }
@@ -739,16 +744,17 @@ try { if (sessionStorage.scroll) { scrollTo(0, +sessionStorage.scroll); sessionS
       load(await inflate(all));
       const t = rec.fields.updatedAt && rec.fields.updatedAt.value;
       document.getElementById('ck-stamp').textContent = t ? 'Dane z ' + new Date(t).toLocaleString('pl-PL') : '';
-      say('', false);
+      say('', false); showSo();
     } catch (e) {
       say('Nie udało się wczytać danych: ' + (e && (e.message || e.reason || e.serverErrorCode) || e));
     } finally { busy = false; }
   }
   window.cloudReload = fetchData;
+  const showSo = () => { so.style.display = 'inline-block'; };
   container.setUpAuth().then(user => {
-    if (user) fetchData(); else say('Zaloguj się swoim Apple ID — zobaczysz dane z telefonu.');
+    if (user) fetchData(); else { say('Zaloguj się swoim Apple ID — zobaczysz dane z telefonu.'); go.style.display = 'inline-block'; }
     container.whenUserSignsIn().then(fetchData);
-    container.whenUserSignsOut().then(() => { say('Wylogowano.'); });
+    container.whenUserSignsOut().then(() => { so.style.display = 'none'; say('Wylogowano.'); go.style.display = 'inline-block'; });
   }).catch(e => say('Logowanie odrzucone przez Apple: ' + (e && (e.message || e.reason) || e) + ' (środowisko: ' + (new URLSearchParams(location.search).get('env') || C.environment || 'production') + '). Token API musi być utworzony dla tego środowiska w CloudKit Dashboard.'));
   window.addEventListener('unhandledrejection', e => say('Błąd: ' + (e.reason && (e.reason.message || e.reason.reason) || e.reason)));
 })();
