@@ -3,5 +3,5 @@
 window.PANEL_CONFIG = {
   container: 'iCloud.pl.andruszkiewicz.trening',
   environment: 'production',   // do testów z kompilacji z Xcode: 'development'
-  apiToken: '09947b4fe5196b76386bba94627b10bc21dd51a2cc4eb6a8f8294a65d5026e2'                 // wklej klucz API (Web) z CloudKit Dashboard
+  apiToken: 'd09947b4fe5196b76386bba94627b10bc21dd51a2cc4eb6a8f8294a65d5026e2'                 // wklej klucz API (Web) z CloudKit Dashboard
 };
