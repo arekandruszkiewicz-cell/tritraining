@@ -700,7 +700,7 @@ try { if (sessionStorage.scroll) { scrollTo(0, +sessionStorage.scroll); sessionS
 #ck-out-wrap{position:fixed;right:10px;bottom:10px;z-index:40;font:12px -apple-system,Segoe UI,sans-serif;opacity:.75;display:flex;gap:8px;align-items:center}
 #ck-out .apple-auth-button{transform:scale(.8);transform-origin:right center}
 </style>
-<div id="ck-bar"><div class="box"><h1>⚡ TriTraining</h1><p id="ck-msg">Łączę z iCloud…</p><div id="ck-in"></div>
+<div id="ck-bar" class="on"><div class="box"><h1>⚡ TriTraining</h1><p id="ck-msg">Łączę z iCloud…</p><div id="ck-in"></div>
 <p class="priv">Logowanie odbywa się w oknie Apple — ta strona nie widzi ani nie zapisuje Twojego hasła. Dane są pobierane prosto z Twojego iCloud do tej przeglądarki; nie ma serwera ani kopii u autora aplikacji.</p></div></div>
 <div id="ck-out-wrap"><span id="ck-stamp"></span> <span id="ck-out"></span></div>
 <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
@@ -710,6 +710,8 @@ try { if (sessionStorage.scroll) { scrollTo(0, +sessionStorage.scroll); sessionS
   const C = window.PANEL_CONFIG || {};
   const bar = document.getElementById('ck-bar'), msg = document.getElementById('ck-msg');
   const say = (t, show = true) => { msg.textContent = t; bar.classList.toggle('on', show); };
+  if (typeof CloudKit === 'undefined') { say('Nie udało się załadować skryptu Apple (CloudKit). Wyłącz blokadę reklam lub śledzenia dla tej strony i odśwież ją.'); return; }
+  window.addEventListener('error', e => say('Błąd strony: ' + (e.message || e)));
   if (!C.apiToken) { say('Brak klucza API w config.js — patrz docs/panel/README.md.'); return; }
   CloudKit.configure({ containers: [{ containerIdentifier: C.container, environment: C.environment || 'production',
     apiTokenAuth: { apiToken: C.apiToken, persist: true, signInButton: { id: 'ck-in', theme: 'black' }, signOutButton: { id: 'ck-out', theme: 'black' } } }] });
