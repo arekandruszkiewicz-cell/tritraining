@@ -689,11 +689,19 @@ try { if (sessionStorage.scroll) { scrollTo(0, +sessionStorage.scroll); sessionS
 </script>
 
 <style>
-#ck-bar{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(10,14,20,.92);color:#fff;font:16px -apple-system,Segoe UI,sans-serif;text-align:center;padding:24px}
-#ck-bar.on{display:flex}#ck-bar .box{max-width:420px}#ck-bar h1{font-size:22px;margin:0 0 10px}#ck-bar p{opacity:.8;line-height:1.5}
-#ck-out-wrap{position:fixed;right:10px;bottom:10px;z-index:40;font:12px -apple-system,Segoe UI,sans-serif;opacity:.75}
+#ck-bar{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:#0b0f14;color:#fff;font:16px -apple-system,Segoe UI,sans-serif;text-align:center;padding:24px}
+#ck-bar.on{display:flex}
+#ck-bar .box{width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#ck-bar h1{font-size:26px;margin:0}
+#ck-bar p{margin:0;opacity:.85;line-height:1.5}
+#ck-bar .priv{font-size:13px;opacity:.6;margin-top:10px}
+#ck-in{display:flex;justify-content:center;width:100%;min-height:40px}
+#ck-in .apple-auth-button{margin:0 auto!important}
+#ck-out-wrap{position:fixed;right:10px;bottom:10px;z-index:40;font:12px -apple-system,Segoe UI,sans-serif;opacity:.75;display:flex;gap:8px;align-items:center}
+#ck-out .apple-auth-button{transform:scale(.8);transform-origin:right center}
 </style>
-<div id="ck-bar"><div class="box"><h1>TriTrening — panel</h1><p id="ck-msg">Łączę z iCloud…</p><div id="ck-in"></div></div></div>
+<div id="ck-bar"><div class="box"><h1>⚡ TriTrening</h1><p id="ck-msg">Łączę z iCloud…</p><div id="ck-in"></div>
+<p class="priv">Logowanie odbywa się w oknie Apple — ta strona nie widzi ani nie zapisuje Twojego hasła. Dane są pobierane prosto z Twojego iCloud do tej przeglądarki; nie ma serwera ani kopii u autora aplikacji.</p></div></div>
 <div id="ck-out-wrap"><span id="ck-stamp"></span> <span id="ck-out"></span></div>
 <script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
 <script src="config.js"></script>
