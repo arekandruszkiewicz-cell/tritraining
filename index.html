@@ -105,6 +105,16 @@ tr.w.hl{background:#2a2c31}tr.w.hl td:first-child{box-shadow:inset 3px 0 0 #ffff
 .mcal .w{font-size:.78em;line-height:1.3;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mcal .w i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 @media(max-width:700px){.mcal .w span{display:none}.mcal .c{min-height:52px}}
+/* „Puls”: drugi wygląd, wybierany w telefonie */
+body.puls{--bg:#000;--card:#17181b;--card2:#232428;font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body.puls header{background:rgba(0,0,0,.92)}
+body.puls .card{border-radius:22px}
+body.puls .card.tint,body.puls .sess.tint{background:color-mix(in srgb,var(--c) 14%,var(--card))}
+body.puls .sess.tint{background:color-mix(in srgb,var(--c) 18%,var(--card2));border-radius:14px}
+body.puls .sess.tint.on{background:color-mix(in srgb,var(--c) 34%,var(--card2))}
+body.puls nav button.on,body.puls .chip.on{background:#f2f2f2;color:#000}
+body.puls .tile{display:inline-flex;width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;background:var(--c);color:#000;font-weight:700;margin-right:10px;vertical-align:middle;float:left}
+.tile{display:none}
 </style>
 </head>
 <body>
@@ -144,7 +154,8 @@ const dayPL = iso => new Date(iso + 'T12:00:00').toLocaleDateString('pl-PL', {we
 const dateLong = d => new Date(d).toLocaleDateString('pl-PL', {weekday:'long', day:'numeric', month:'long'});
 const scoreColor = s => s >= 75 ? 'var(--green)' : s >= 50 ? 'var(--yellow)' : s >= 25 ? 'var(--orange)' : 'var(--red)';
 const sportKey = s => s?.startsWith('swim') ? 'swim' : s?.startsWith('bike') ? 'bike' : s?.startsWith('run') ? 'run' : 'other';
-const zoneColor = z => z >= 3.5 ? 'var(--green)' : 'var(--quiet)';
+const puls = () => DATA?.look === 'vivid';
+const zoneColor = z => puls() ? (z >= 4.5 ? 'var(--red)' : z >= 3.5 ? 'var(--orange)' : z >= 2.5 ? 'var(--green)' : z >= 1.5 ? 'var(--blue)' : '#5d6b80') : z >= 3.5 ? 'var(--green)' : 'var(--quiet)';
 const tag = (text, color) => `<span class="tag">${color ? `<i style="background:${color}"></i>` : ''}${text}</span>`;
 const status = (text, color) => `<span class="tag" style="color:var(--text)"><i style="background:${color}"></i>${text}</span>`;
 
@@ -192,7 +203,8 @@ function viewDzis(d) {
   const t = d.today;
   let html = '<div class="grid">' + raceCard(d);
   // Trening na dziś — duża karta jak w telefonie, z krokami.
-  html += `<div class="card c7">${lbl(dateLong(t.date))}`;
+  const todayColor = t.sessions.length ? SPORT[sportKey(t.sessions[0].sport)] : null;
+  html += `<div class="card c7 ${todayColor ? 'tint' : ''}" style="--c:${todayColor}">${lbl(dateLong(t.date))}`;
   if (!t.sessions.length) html += `<h3>Dzień wolny</h3><p class="muted">Odpoczynek też buduje formę.</p>`;
   t.sessions.forEach((s, i) => { html += (i ? '<hr style="border:0;border-top:1px solid var(--line);margin:18px 0 0">' : '') + sessionBlock(s, i === 0)
     + (!s.steps.length ? '' : i === 0 ? `<div style="margin-top:14px">${lbl('Kroki i uwagi trenera')}${stepList(s)}</div>`
@@ -200,7 +212,8 @@ function viewDzis(d) {
   html += '</div>';
   // Gotowość i trener na dziś.
   html += `<div class="card c5">${lbl('Gotowość i trener na dziś')}`;
-  if (t.readiness != null) html += `<div class="row" style="align-items:baseline;gap:12px;margin-top:6px"><span class="big">${Math.round(t.readiness)}</span>${tag(esc(t.readinessTitle).toLowerCase(), scoreColor(t.readiness))}</div>`;
+  if (t.readiness != null && puls()) html += `<div class="row" style="gap:16px;margin-top:10px">${ring(t.readiness / 100, scoreColor(t.readiness), 124, 13, `<b class="num" style="font-size:2.2em;color:var(--text)">${Math.round(t.readiness)}</b>`)}<div><h3>${esc(t.readinessTitle)}</h3></div></div>`;
+  else if (t.readiness != null) html += `<div class="row" style="align-items:baseline;gap:12px;margin-top:6px"><span class="big">${Math.round(t.readiness)}</span>${tag(esc(t.readinessTitle).toLowerCase(), scoreColor(t.readiness))}</div>`;
   if (t.suggestionTitle) html += `<p style="margin:12px 0 0">${status('<b>' + esc(t.suggestionTitle) + '</b>', /lżejsz/i.test(t.suggestionTitle) ? 'var(--orange)' : /zamień/i.test(t.suggestionTitle) ? 'var(--red)' : 'var(--green)')}</p><p class="muted" style="margin:4px 0 10px">${esc(t.suggestionText)}</p>`;
   else html += `<p style="margin:12px 0 0"><b>${t.sessions.length ? 'Bez uwag — trening jak w planie' : 'Dziś wolne'}</b></p>${t.readinessAdvice ? `<p class="muted" style="margin:4px 0 10px">${esc(t.readinessAdvice)}</p>` : ''}`;
   html += t.factors.slice(0, 4).map(f =>
@@ -217,7 +230,8 @@ function viewDzis(d) {
   }
   // Ten tydzień (pierścienie), jutro, noc.
   html += `<div class="card c4">${weekRings(d)}</div>`;
-  html += `<div class="card c4">${lbl('Jutro')}` + (t.tomorrow.length ? t.tomorrow.map(s =>
+  const tomorrowColor = t.tomorrow.length ? SPORT[sportKey(t.tomorrow[0].sport)] : null;
+  html += `<div class="card c4 ${tomorrowColor ? 'tint' : ''}" style="--c:${tomorrowColor}">${lbl('Jutro')}` + (t.tomorrow.length ? t.tomorrow.map(s =>
       `<div style="margin-top:10px">${lbl(SPORT_PL[sportKey(s.sport)], SPORT[sportKey(s.sport)])}<div class="row" style="justify-content:space-between"><b>${esc(s.title)}</b><span class="muted num">${hm(s.durationSeconds)}</span></div>${s.steps.length > 1 ? structure(s.steps, 30) : ''}</div>`).join('') : '<p style="margin:8px 0 0">Wolne</p>') + '</div>';
   html += `<div class="card c4">${lbl('Noc')}<div class="stats" style="margin-top:8px">
       <a class="stat" href="#zdrowie/sleep"><div class="v">${t.sleepSeconds ? hm(t.sleepSeconds) : '—'}</div><div class="l">sen ›</div></a>
@@ -269,7 +283,7 @@ function sessionBlock(s, hero) {
 function stepList(s) {
   const rows = s.steps.map(st => {
     const tgt = [st.meters ? km(st.meters) : st.seconds < 300 ? clock(st.seconds) : hm(st.seconds), st.pace ? pace(st.pace) + '/km' : '', st.powerLow ? `${st.powerLow}${st.powerHigh && st.powerHigh !== st.powerLow ? '–' + st.powerHigh : ''} W` : ''].filter(Boolean).join(' · ');
-    return `<div class="factor"><span class="dot" style="background:${st.kind === 'rest' ? 'var(--quiet)' : st.kind === 'work' ? zoneColor(st.zone) === 'var(--quiet)' ? '#d8d9dc' : 'var(--green)' : 'var(--quiet)'}"></span>
+    return `<div class="factor"><span class="dot" style="background:${puls() && st.kind !== 'rest' ? zoneColor(st.zone) : st.kind === 'rest' ? 'var(--quiet)' : st.kind === 'work' ? zoneColor(st.zone) === 'var(--quiet)' ? '#d8d9dc' : 'var(--green)' : 'var(--quiet)'}"></span>
       <span>${esc(st.label)}</span><span class="sp"></span><span class="muted num">${tgt}</span></div>`;
   }).join('');
   return `<div class="steps">${rows}${s.notes.map(n => `<p class="note" style="margin:8px 0 0">${esc(n)}</p>`).join('')}</div>`;
@@ -307,7 +321,7 @@ function viewPlan(d) {
     const name = day === today ? 'Dziś · ' + dayPL(day) : day === addDays(today, 1) ? 'Jutro · ' + dayPL(day) : dayPL(day);
     html += `<div class="col ${day === today ? 'today' : ''}"><div class="d">${name}</div>` + (list.length ? list.map(s => {
       const k = sportKey(s.sport), id = d.plan.indexOf(s);
-      return `<a class="sess ${PLAN_SEL === id ? 'on' : ''}" onclick="PLAN_SEL=${PLAN_SEL === id ? 'null' : id};render()">${lbl(SPORT_PL[k], SPORT[k])}
+      return `<a class="sess tint ${PLAN_SEL === id ? 'on' : ''}" style="--c:${SPORT[k]}" onclick="PLAN_SEL=${PLAN_SEL === id ? 'null' : id};render()">${lbl(SPORT_PL[k], SPORT[k])}
         <div class="t">${esc(s.title)}</div><div class="m">${hm(s.durationSeconds)}${s.distanceMeters ? ' · ' + km(s.distanceMeters) : ''}${s.done ? ' · ✓' : ''}</div>${s.steps.length > 1 ? structure(s.steps, 22) : ''}</a>`;
     }).join('') : '<div class="muted" style="font-size:.85em">wolne</div>') + '</div>';
   }
@@ -332,7 +346,7 @@ function viewPostep(d) {
   let html = '<div class="grid">';
   if (d.form) {
     const f = d.form, col = f.ramp > 8 || f.tsb < -30 ? 'var(--orange)' : f.tsb < -10 ? 'var(--yellow)' : 'var(--green)';
-    html += `<div class="card c12"><h2>Forma</h2><h3>${status(esc(f.verdict), col)}</h3><p class="muted">${esc(f.text)}</p>
+    html += `<div class="card c12 tint" style="--c:${col}"><h2>Forma</h2><h3>${status(esc(f.verdict), col)}</h3><p class="muted">${esc(f.text)}</p>
       <div class="stats"><div class="stat"><div class="v">${Math.round(f.ctl)}</div><div class="l">forma (CTL)</div></div>
       <div class="stat"><div class="v">${Math.round(f.atl)}</div><div class="l">zmęczenie (ATL)</div></div>
       <div class="stat"><div class="v">${f.tsb >= 0 ? '+' : ''}${Math.round(f.tsb)}</div><div class="l">świeżość (TSB)</div></div>
@@ -342,7 +356,7 @@ function viewPostep(d) {
   if (d.load?.length) {
     const last = d.load[d.load.length - 1], acwr = last.chronic > 0 ? last.acute / last.chronic : null;
     const zone = acwr == null ? null : acwr > 1.5 ? ['ryzyko przeciążenia', 'var(--red)'] : acwr > 1.3 ? ['szybki wzrost', 'var(--orange)'] : acwr < 0.8 ? ['roztrenowanie', 'var(--yellow)'] : ['bezpieczny zakres', 'var(--green)'];
-    html += `<div class="card c12"><h2>Obciążenie — ostatnie ${d.load.length} dni</h2>
+    html += `<div class="card c12 tint" style="--c:var(--orange)"><h2>Obciążenie — ostatnie ${d.load.length} dni</h2>
       <div class="stats"><div class="stat"><div class="v">${Math.round(last.acute)}</div><div class="l">ostre (7 dni)</div></div>
       <div class="stat"><div class="v">${Math.round(last.chronic)}</div><div class="l">przewlekłe (42 dni)</div></div>
       ${acwr != null ? `<div class="stat"><div class="v">${nfmt(acwr, 2)}</div><div class="l">${status(zone[0], zone[1])}</div></div>` : ''}</div>
@@ -350,7 +364,7 @@ function viewPostep(d) {
   }
   html += weekHoursCard(d);
   const th = d.thresholds;
-  html += `<div class="card c12"><h2>Progi</h2><div class="stats">
+  html += `<div class="card c12 tint" style="--c:var(--yellow)"><h2>Progi</h2><div class="stats">
     <div class="stat"><div class="v">${th.lthr ?? '—'}</div><div class="l">LTHR (bpm)</div></div>
     <div class="stat"><div class="v">${th.thresholdPace ? pace(th.thresholdPace) + '/km' : '—'}</div><div class="l">tempo progowe</div></div>
     <div class="stat"><div class="v">${th.ftp ? th.ftp + ' W' : '—'}</div><div class="l">FTP</div></div>
@@ -507,7 +521,7 @@ const localISO = s => { const d = new Date(s); return `${d.getFullYear()}-${p2(d
 function workoutRow(w) {
   const sc = w.score != null ? Math.round(w.score * 100) : null, st = new Date(w.start);
   return `<tr class="w ${ACT_DAY && localISO(w.start) === ACT_DAY ? 'hl' : ''}" onclick="location.hash='treningi/${wid(w)}'"><td style="width:110px">${st.toLocaleDateString('pl-PL', {weekday: 'short', day: 'numeric', month: 'short'})}<br><span class="muted">${st.toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'})}</span></td>
-    <td>${status('<b>' + esc(w.name) + '</b>', SPORT[wSport(w)])}${w.aiSummary ? ' <span class="spark" title="Podsumowanie trenera AI">✦</span>' : ''}<br><span class="muted">${esc(w.planName || w.sport)}</span></td>
+    <td><span class="tile" style="--c:${SPORT[wSport(w)]}">${SPORT_PL[wSport(w)][0]}</span>${status('<b>' + esc(w.name) + '</b>', SPORT[wSport(w)])}${w.aiSummary ? ' <span class="spark" title="Podsumowanie trenera AI">✦</span>' : ''}<br><span class="muted">${esc(w.planName || w.sport)}</span></td>
     <td class="num">${hm(w.durationSeconds)}</td><td class="num">${w.distanceMeters ? km(w.distanceMeters) : '—'}</td>
     <td class="num">${w.avgHR ? Math.round(w.avgHR) + ' <span class="muted">bpm</span>' : '—'}</td>
     <td class="num">${sc == null ? '<span class="muted">—</span>' : `<span class="dot" style="background:${scoreColor(sc)};margin-right:7px"></span>${sc}%`}</td>
@@ -648,6 +662,7 @@ function render() {
   if (!DATA) return;
   $('#stamp').textContent = 'dane z ' + new Date(DATA.generatedAt).toLocaleString('pl-PL', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
   chN = 0; for (const k in CH) delete CH[k];
+  document.body.classList.toggle('puls', puls());
   let html = null;
   if (SUB && TAB === 'treningi') { const w = DATA.workouts.find(x => wid(x) === SUB); if (w) html = workoutPage(DATA, w); }
   if (SUB && TAB === 'zdrowie') { const m = (DATA.health || []).find(x => x.id === SUB); if (m) html = metricPage(DATA, m); }
