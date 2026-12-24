@@ -201,6 +201,8 @@ body.calm .t2{color:#a9bccb}
 .hbar{display:grid;grid-template-columns:minmax(0,9.8em) minmax(0,1fr) auto;gap:9px;align-items:center;padding:4px 0;font-size:.86rem}
 .hbar>span:first-child{color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbar .track{margin-top:0}
+.hbar .track.seg{display:flex;overflow:hidden}
+.hbar .track.seg i{border-radius:0;box-shadow:inset -1px 0 0 rgba(0,0,0,.35)}
 .hbar b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;min-width:2.8em}
 .donutrow{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:10px}
 .donutrow .list{flex:1;min-width:150px}
@@ -351,7 +353,9 @@ const S = {
   allNormal:['Wszystkie wskaźniki w normie.','Everything is in your normal range.'], outNormal:[l => `Poza normą: ${l}.`, l => `Outside your normal range: ${l}.`],
   normText:['Norma to Twoja średnia z poprzednich 30 dni. Kliknij wskaźnik, aby zobaczyć pół roku.','Normal is your own average over the previous 30 days. Click a metric for half a year.'],
   d7d30:[(a, b) => `7 dni ${a} · 30 dni ${b}`, (a, b) => `7 days ${a} · 30 days ${b}`], todaySoFar:['dziś, do tej pory','today so far'],
-  muscles:['Obciążenie mięśni','Muscle load'], muscleSub:['szacunek z godzin w dyscyplinach, ostatnie 4 tygodnie','estimate from hours per sport, last 4 weeks'],
+  muscles:['Obciążenie mięśni','Muscle load'], muscleSub:['siłownia, rower, pływanie i bieg — ostatnie 28 dni','gym, bike, swim and run — last 28 days'],
+  loadBy:['Skąd obciążenie','Where the load comes from'], gymShort:['Siłownia','Gym'], noLoad:['bez obciążenia','no load'],
+  loadSrc:['Szacunek, nie pomiar: seria z siłowni liczy się za 1 dla głównego mięśnia i 0,5 dla pomocniczego, a godzina roweru, pływania lub biegu jak 3 serie dla mięśni, które w tej dyscyplinie pracują najmocniej.','An estimate, not a measurement: a gym set counts 1 for the main muscle and 0.5 for a helper; an hour of cycling, swimming or running counts like 3 sets for the muscles that work hardest in that sport.'],
   hardest:['Najmocniej pracują','Working hardest'], less:['mniej','less'], more:['więcej','more'], front:['przód','front'], back:['tył','back'], ofTop:[p => `${p}% najmocniejszej partii`, p => `${p}% of the hardest-working group`],
   noTraining:['Brak treningów w ostatnich 4 tygodniach.','No workouts in the last 4 weeks.'],
   daysN:[n => `${n} dni`, n => `${n} days`], latestV:['ostatnio','latest'], avgN:[n => `średnia ${n} dni`, n => `${n}-day average`], lowest:['najniżej','lowest'], highest:['najwyżej','highest'],
@@ -374,13 +378,11 @@ const S = {
   energySrc:['Szacunek z tętna i snu. Niebieskie tło to sen, pomarańczowe — trening.','Estimate from heart rate and sleep. Blue background is sleep, orange is training.'],
   stressT:['Stres dziś','Stress today'], stressS:['stres','stress'], st_rest:['odpoczynek','rest'], st_low:['niski','low'], st_mid:['średni','medium'], st_high:['wysoki','high'],
   stressSrc:['Z tętna w spoczynku w ciągu dnia; ruch i treningi pominięte.','From resting heart rate during the day; movement and workouts are left out.'],
-  topMuscle:[m => `${m}: najwięcej serii.`, m => `${m}: most sets.`], setsIn28:[s => `${s} w 28 dni.`, s => `${s} in 28 days.`],
-  noGym:['Brak zapisanych treningów siłowych.','No strength workouts logged yet.'], noGymRecently:['Przez 28 dni nic z siłowni.','Nothing from the gym in 28 days.'],
+  topMuscle:[m => `${m}: największe obciążenie.`, m => `${m}: the highest load.`],
+  noGym:['Brak zapisanych treningów siłowych.','No strength workouts logged yet.'],
   gymStart:['Dziennik siłowni','Strength log'],
   gymHow:['W telefonie: Postęp → Siłownia → „Dodaj trening siłowy”. Po zapisie pojawią się tu serie na mięsień, szacowany 1RM i objętość.','On the phone: Progress → Gym → “Add strength workout”. Sets per muscle, estimated 1RM and volume appear here.'],
   lastGym:[(d, n) => `Ostatni trening siłowy: ${d}, ${n}.`, (d, n) => `Last strength workout: ${d}, ${n}.`],
-  mapTitle:['Mięśnie — 28 dni','Muscles — 28 days'], hardSets:['Serie na mięsień','Sets per muscle'], b1:['1–7 serii','1–7 sets'], b2:['8–15','8–15'], b3:['16 i więcej','16 or more'],
-  setsSrc:['Główny mięsień ćwiczenia liczy serię za 1, pomocniczy za 0,5.','The main muscle of an exercise counts a set as 1, a helper as 0.5.'],
   volumeT:['Objętość w tygodniach','Weekly volume'], setsL:['serie','sets'], volumeL:['objętość','volume'],
   e1rmT:['Szacowany 1RM','Estimated 1RM'], e1rmSrc:['Wzór Epleya z najlepszej serii (1–12 powtórzeń) w danym dniu.','Epley formula from the day’s best set of 1–12 reps.'],
   lastSession:['Ostatni trening siłowy','Last strength workout'], records:['Ćwiczenia i rekordy','Exercises and records'],
@@ -1014,17 +1016,36 @@ function bodySvg(color, tip, label) {
   };
   return `<svg viewBox="0 0 440 496" style="display:block;width:100%;max-height:470px;margin-top:8px" role="img" aria-label="${label}">${figure(FRONT, 10, t('front'), 0)}${figure(REAR, 230, t('back'), 3)}</svg>`;
 }
+// Obciążenie mięśni z 28 dni: serie z dziennika siłowni plus rower, pływanie i bieg (godzina liczy się
+// dla głównych mięśni jak 3 serie — szacunek, nie pomiar; te same liczby co w telefonie, StrengthStats).
+const HOUR_SETS = 3, LOAD_PARTS = ['gym', 'swim', 'bike', 'run'];
+const loadColor = k => k === 'gym' ? HEX.other : HEX[k];
+const loadLabel = k => k === 'gym' ? t('gymShort') : t('sp_' + k);
+function muscleLoad(d) {
+  const since = addDays(d.today.date, -27), hours = {swim: 0, bike: 0, run: 0};
+  for (const w of d.workouts || []) { const k = wSport(w); if (k in hours && localISO(w.start) >= since) hours[k] += w.durationSeconds / 3600; }
+  const sets = muscleSets(d.gym || [], since), out = {};
+  for (const m of Object.keys(MUSCLE)) {
+    const p = {gym: sets[m] || 0};
+    for (const k of ['swim', 'bike', 'run']) p[k] = hours[k] * (WEIGHTS[k][m] || 0) * HOUR_SETS;
+    out[m] = {parts: p, total: sum(LOAD_PARTS.map(k => p[k])), sets: sets[m] || 0};
+  }
+  const order = Object.entries(out).filter(([, v]) => v.total > 0).sort((a, b) => b[1].total - a[1].total);
+  return {muscles: out, order, max: order.length ? order[0][1].total : 0, hours, anyGym: Object.values(sets).some(v => v > 0)};
+}
+const loadTip = (L, m) => `<b>${muscleName(m)}</b><br>${L.muscles[m].total ? t('ofTop', Math.round(L.muscles[m].total / L.max * 100)) : t('noLoad')}${LOAD_PARTS.filter(k => L.muscles[m].parts[k] > 0).map(k => `<br>${dot(loadColor(k))}${loadLabel(k)}: ${k === 'gym' ? nSets(L.muscles[m].sets) : hm(L.hours[k] * 3600)}`).join('')}`;
 function muscleCard(d, cls = 'c4') {
-  const weeks = d.weeks || [], i = weeks.findIndex(w => w.current), recent = weeks.slice(Math.max(0, i - 3), i + 1);
-  const load = {}; Object.keys(MUSCLE).forEach(m => load[m] = 0);
-  SPORTS.forEach(k => Object.entries(WEIGHTS[k]).forEach(([m, w]) => load[m] += w * sum(recent.map(x => x.done[k] || 0))));
-  const max = Math.max(...Object.values(load));
-  if (max > 0) Object.keys(load).forEach(m => load[m] /= max);
-  const name = m => MUSCLE[m][LANG === 'en' ? 1 : 0];
-  const top = Object.entries(load).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => name(m).toLowerCase());
+  const L = muscleLoad(d);
+  const top = L.order.slice(0, 3).map(([m]) => muscleName(m).toLowerCase());
   return `<div class="card ${cls}"><h2>${t('muscles')}</h2><div class="muted small">${t('muscleSub')}</div>
-    ${bodySvg(m => heat(load[m]), m => `<b>${name(m)}</b><br>${t('ofTop', Math.round(load[m] * 100))}`, t('muscles'))}
-    <div class="scale">${max > 0 ? `<em>${t('hardest')}: ${top.join(', ')}</em>` : `<em>${t('noTraining')}</em>`}<span>${t('less')}<s></s>${t('more')}</span></div></div>`;
+    ${bodySvg(m => heat(L.max ? L.muscles[m].total / L.max : 0), m => loadTip(L, m), t('muscles'))}
+    <div class="scale">${L.max > 0 ? `<em>${t('hardest')}: ${top.join(', ')}</em>` : `<em>${t('noTraining')}</em>`}<span>${t('less')}<s></s>${t('more')}</span></div>${src(t('loadSrc'))}</div>`;
+}
+// Słupki na mięsień: z czego się składa obciążenie (siłownia i każda dyscyplina osobnym kolorem).
+function loadBars(L) {
+  const bars = L.order.map(([m, v]) => `<div class="hbar" ${tipAttr(loadTip(L, m))}><span>${muscleName(m)}</span><span class="track seg">${LOAD_PARTS.filter(k => v.parts[k] > 0).map(k => `<i style="width:${v.parts[k] / L.max * 100}%;--c:${loadColor(k)}"></i>`).join('')}</span><b>${Math.round(v.total / L.max * 100)}%</b></div>`).join('');
+  const legend = LOAD_PARTS.filter(k => L.order.some(([, v]) => v.parts[k] > 0)).map(k => `<span><i style="background:${loadColor(k)}"></i>${loadLabel(k)}</span>`).join('');
+  return `<div style="margin-top:8px">${bars || `<p class="muted">${t('noTraining')}</p>`}</div><div class="legend" style="margin-top:8px">${legend}</div>`;
 }
 
 function viewZdrowie(d) {
@@ -1234,20 +1255,17 @@ function setsText(sets) {
   return groups.map(g => g.n > 1 ? `${g.n} × ${g.k}` : g.k).join(', ');
 }
 const LIFT_COL = ['#338ced', '#00a888', '#9887ef'];
-const HARD = ['#9c5a36', '#e0701f', '#ffbd80'];   // serie na mięsień: 1–7, 8–15, 16+
 function viewSila(d) {
   const G = [...(d.gym || [])].sort((a, b) => a.date.localeCompare(b.date));
-  if (!G.length) return {title: t('noGym'), sub: '', html: `<div class="grid">${muscleCard(d, 'c5')}<div class="card c7"><h2>${t('gymStart')}</h2><p>${oldData(d) ? t('needUpdate') : t('gymHow')}</p></div></div>`};
-  const today = d.today.date, S = muscleSets(G, addDays(today, -27)), order = Object.entries(S).sort((a, b) => b[1] - a[1]);
-  const title = order.length ? t('topMuscle', muscleName(order[0][0])) : t('noGymRecently'), title2 = order.length ? t('setsIn28', nSets(order[0][1])) : '';
+  const today = d.today.date, L = muscleLoad(d), top = L.order[0];
+  const title = top ? t('topMuscle', muscleName(top[0])) : t('noTraining'), title2 = '';
+  const bars = `<div class="card c3"><h2>${t('loadBy')}</h2>${loadBars(L)}</div>`;
+  if (!G.length) return {title, title2, sub: t('noGym'), html: `<div class="grid">${muscleCard(d, 'c5')}${bars}<div class="card c4"><h2>${t('gymStart')}</h2><p>${oldData(d) ? t('needUpdate') : t('gymHow')}</p></div></div>`};
   const last = G[G.length - 1], sub = t('lastGym', dateLong(last.date), nEx(last.exercises.length));
-  const bucket = v => !v ? '#2e465d' : v < 8 ? HARD[0] : v < 16 ? HARD[1] : HARD[2];
-  let h = `<div class="grid"><div class="card c5"><h2>${t('mapTitle')}</h2>${bodySvg(m => bucket(S[m]), m => `<b>${muscleName(m)}</b><br>${nSets(S[m] || 0)}`, t('mapTitle'))}
-    <div class="legend" style="justify-content:center;margin-top:8px">${['b1', 'b2', 'b3'].map((k, i) => `<span><i style="background:${HARD[i]}"></i>${t(k)}</span>`).join('')}</div>${src(t('setsSrc'))}</div>`;
-  h += `<div class="card c3"><h2>${t('hardSets')}</h2><div style="margin-top:8px">${order.length ? order.map(([m, v]) => hbar(muscleName(m), v / order[0][1], oneDec(v), bucket(v))).join('') : `<p class="muted">${t('noGymRecently')}</p>`}</div></div>`;
+  let h = `<div class="grid">${muscleCard(d, 'c5')}${bars}`;
   const weeks = weeksBack(today, 12), vol = weeks.map(w => sum(G.filter(s => mondayOf(s.date) === w).map(volumeOf)));
   h += `<div class="card c4"><h2>${t('volumeT')} <small>kg</small></h2><div class="stats">${stat(cnt(vol[11]), t('thisWeekB'))}${stat(num(sum(vol.slice(7, 11)) / 4), t('avg4'))}</div>
-    ${stackChart({h: 230, x: weeks, xfmt: shortD, yfmt: v => v >= 1000 ? oneDec(v / 1000) + 'k' : num(v), stacks: [{color: '#e0701f', v: vol}], tip: i => `<b>${t('weekOf', dateMed(weeks[i]))}</b><br>${num(vol[i])} kg`})}</div>`;
+    ${stackChart({h: 230, x: weeks, xfmt: shortD, yfmt: v => v >= 1000 ? oneDec(v / 1000) + 'k' : num(v), stacks: [{color: HEX.other, v: vol}], tip: i => `<b>${t('weekOf', dateMed(weeks[i]))}</b><br>${num(vol[i])} kg`})}</div>`;
   // Szacowany 1RM trzech najczęściej ćwiczonych ruchów z ciężarem.
   const by = {};
   for (const s of G) for (const e of s.exercises) { const v = best1(e); if (v == null) continue; const l = by[exKey(e)] ||= {name: exName(e), days: {}}; l.days[s.date] = Math.max(l.days[s.date] || 0, v); }
