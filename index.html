@@ -21,6 +21,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:400 1rem/1.45 -apple-system
 #scene,#photo{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 body.calm #scene{filter:saturate(.6) brightness(.9)}
 #photo{display:none;background-size:cover;background-position:center}
+html.blackbg{background:#000}
 #photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,14,24,.46),rgba(4,14,24,.74))}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -310,7 +311,7 @@ const nWo = n => `${n} ${n === 1 ? 'workout' : 'workouts'}`;
 const S = {
   dzis:['Dziś','Today'], postep:['Postęp','Progress'], treningi:['Aktywności','Activities'], plan:['Plan','Plan'], zdrowie:['Zdrowie','Health'],
   sp_swim:['Pływanie','Swim'], sp_bike:['Rower','Bike'], sp_run:['Bieg','Run'], sp_other:['Siła i inne','Strength & other'],
-  dataFrom:['dane z','data from'], larger:['Większy tekst','Larger text'], ownBg:['Własne tło','Your photo'], waterBg:['Tło z wodą','Water scene'], otherLang:['English','Polski'], views:['Widoki panelu','Panel views'],
+  dataFrom:['dane z','data from'], larger:['Większy tekst','Larger text'], ownBg:['Własne tło','Your photo'], phoneBg:['Tło jak w telefonie','Same as phone'], otherLang:['English','Polski'], views:['Widoki panelu','Panel views'],
   emptyTitle:['Panel TriTraining','TriTraining panel'],
   emptyText:['Ta strona nie ma jeszcze danych. Na telefonie włącz: Ustawienia → Panel w przeglądarce → Panel przez iCloud, a potem otwórz ekran Dziś.','No data yet. On the phone turn on Settings → Browser panel → Panel via iCloud, then open the Today screen.'],
   weekDone:[(a, b) => `Zrobione ${a} z ${b} ${b === 1 ? 'treningu' : 'treningów'} w tym tygodniu.`, (a, b) => `${a} of ${b} ${b === 1 ? 'session' : 'sessions'} done this week.`],
@@ -406,10 +407,13 @@ const S = {
   triSlower:[(v, w) => `O ${v} wolniej niż ${w} tyg. temu.`, (v, w) => `${v} slower than ${w} ${w === 1 ? 'week' : 'weeks'} ago.`],
   triSame:[w => `Bez wyraźnej zmiany przez ${w} tyg.`, w => `No real change over ${w} ${w === 1 ? 'week' : 'weeks'}.`],
   triSwimSets:[n => `Pływanie z ${n} ${n === 1 ? 'odcinka' : 'odcinków'}`, n => `Swim from ${n} ${n === 1 ? 'set' : 'sets'}`],
+  triSwimBest:[v => `Pływanie z rekordu na 100 m (${v})`, v => `Swim from your 100 m best (${v})`],
   triSwimOwn:['Pływanie z Twojego tempa','Swim from your own pace'], triSwimStd:['Pływanie z tempa domyślnego (ustaw swoje w telefonie)','Swim from the default pace (set yours on the phone)'],
   triBike:[(f, m) => `rower z FTP ${f} W i ${m} kg`, (f, m) => `bike from FTP ${f} W and ${m} kg`], triNoBike:['rower bez FTP — pominięty','no FTP — bike left out'],
   triRunRace:['bieg z Twojego startu','run from your race'], triRunVo2:['bieg z VO₂max','run from VO₂max'],
   triRunRuns:[n => `bieg z ${n} ${n === 1 ? 'mocnego biegu' : 'mocnych biegów'}`, n => `run from ${n} hard ${n === 1 ? 'run' : 'runs'}`], triNoRun:['brak danych do biegu — pominięty','no run data — run left out'],
+  triSwimRace:['Pływanie z ostatniego startu','Swim from your last race'], triBikeRace:['rower z ostatniego startu','bike from your last race'], triRunTri:['bieg z ostatniego startu','run from your last race'],
+  triRaceUsed:[(d, p) => `Uwzględniony start z ${d} (waga ${p}%).`, (d, p) => `Includes your race on ${d} (weight ${p}%).`],
   triPartial:['Do pełnego czasu brakuje FTP albo mocnych biegów.','A full finish time needs FTP and hard runs.'],
   triNote:['Rower liczony dla płaskiej trasy bez wiatru. To szacunek, nie wynik.','The bike assumes a flat course with no wind. An estimate, not a result.'],
   kmT:['Kilometry w tygodniach','Weekly distance'], avg4:['średnio z 4 tygodni','4-week average'],
@@ -427,7 +431,7 @@ const S = {
   hLoad:['Obciąż.','Load'], hCad:['Kadencja','Cadence'], hEF:['EF','EF'], hPower:['Moc','Power'],
   loadL:['Obciążenie','Load'], efL:['Współczynnik EF','Efficiency (EF)'], cadL:['Kadencja','Cadence'], powerL:['Moc','Power'],
   routeT:['Trasa','Route'], routeSrc:['Sam kształt trasy, bez mapy i bez współrzędnych. Zielona kropka to start.','The route shape only, no map or coordinates. The green dot is the start.'],
-  labsT:['Badania krwi','Blood tests'], labsHint:['Wpisz wyniki w telefonie: Postęp → Więcej → Badania krwi.','Enter results on the phone: Progress → More → Blood tests.'],
+  labsT:['Badania krwi','Blood tests'], labsHint:['Wpisz wyniki w telefonie: Zdrowie → Badania krwi.','Enter results on the phone: Health → Blood tests.'],
   labsOut:[n => `Badania: ${n} ${plural(n, 'wynik', 'wyniki', 'wyników')} poza zakresem.`, n => `Blood tests: ${n} out of range.`], labsOk:['Badania krwi w zakresie.','Blood tests in range.'],
   lab_ok:['w zakresie','in range'], lab_low:['poniżej','below'], lab_high:['powyżej','above'], labsLast:[d => `ostatnie: ${d}`, d => `latest: ${d}`],
   labsSrc:['Zakresy jak w telefonie — możesz tam wpisać te z wyniku. Kółko to poprzedni wynik. To nie jest porada medyczna.','Ranges as set on the phone, where you can enter the ones from your report. The ring is the previous result. Not medical advice.'],
@@ -1329,7 +1333,7 @@ function predictionsCard(R, cls) {
     <div class="stats">${R.vdot != null ? stat(cnt(R.vdot, 1), 'VDOT') : ''}${R.fitnessAge != null ? stat(cnt(R.fitnessAge), t('fitAge')) : ''}${R.age != null ? stat(R.age, t('ageL')) : ''}</div>
     ${R.source ? src(t('predSrc', esc(R.source))) : ''}</div>`;
 }
-const TRI_DIST = {sprint:['Sprint','Sprint'], olympic:['Olimpijski','Olympic'], middle:['Średni (70.3)','Middle (70.3)'], long:['Długi (140.6)','Long (140.6)']};
+const TRI_DIST = {eighth:['1/8 IM','1/8 IM'], sprint:['Sprint','Sprint'], quarter:['1/4 IM','1/4 IM'], olympic:['Olimpijski','Olympic'], middle:['Średni (70.3)','Middle (70.3)'], long:['Długi (140.6)','Long (140.6)']};
 // Prognoza triatlonu z telefonu: czas całości i cel, etapy, zmiana w tygodniach.
 function triCard(T) {
   if (!T?.legs?.length) return '';
@@ -1353,12 +1357,13 @@ function triCard(T) {
       {name: t('triTotal'), v: pts.map(p => p.total), color: '#f4f8fb', w: 3, fmt: axisTime, dots: true}]})
       + `<p class="note">${Math.abs(change) < 30 ? t('triSame', weeks) : t(change < 0 ? 'triFaster' : 'triSlower', clock(Math.abs(change)), weeks)}</p>`;
   }
-  const sources = [T.swimManual ? t('triSwimOwn') : T.swimSets ? t('triSwimSets', T.swimSets) : t('triSwimStd'),
-    T.ftp ? t('triBike', Math.round(T.ftp), Math.round(T.mass)) : t('triNoBike'),
-    T.runSource === 'race' ? t('triRunRace') : T.runSource === 'runs' ? t('triRunRuns', T.runCount) : T.runSource === 'vo2' ? t('triRunVo2') : t('triNoRun')].join(', ');
+  const sources = [T.swimBest ? t('triSwimBest', pace(T.swimBest)) : T.swimManual ? t('triSwimOwn') : T.swimSets ? t('triSwimSets', T.swimSets) : T.raceShare ? t('triSwimRace') : t('triSwimStd'),
+    T.ftp ? t('triBike', Math.round(T.ftp), Math.round(T.mass)) : T.raceShare ? t('triBikeRace') : t('triNoBike'),
+    T.runSource === 'race' ? t('triRunRace') : T.runSource === 'runs' ? t('triRunRuns', T.runCount) : T.runSource === 'vo2' ? t('triRunVo2') : T.raceShare ? t('triRunTri') : t('triNoRun')].join(', ');
+  const raceUsed = T.raceShare ? ' ' + t('triRaceUsed', dateMed(new Date(T.raceDate)), T.raceShare) : '';
   return `<div class="card c12 tri"><h2>${t('triT')} <small>${esc(name)}</small></h2>
     <div class="trigrid"><div>${head}${bar}<table>${rows}</table></div>${trend ? `<div>${trend}</div>` : ''}</div>
-    ${src(`${esc(sources)}. ${t('triNote')}`)}</div>`;
+    ${src(`${esc(sources)}.${esc(raceUsed)} ${t('triNote')}`)}</div>`;
 }
 let KM_SPORT = 'run';
 function kmCard(d, cls) {
@@ -1492,7 +1497,9 @@ function bodyCards(H) {
   return list.map(m => { const f = mfmt(m);
     return `<a class="card ${cls}" href="#zdrowie/${esc(m.id)}"><h2>${esc(shortTitle(m))} <small>${f(m.days[m.days.length - 1].value)}</small></h2>${chart({x: m.days.map(v => dnum(v.date)), h: 170, connect: true, xfmt: (v, full) => full ? dayShort(fromNum(v)) : shortD(fromNum(v)), series: [{name: shortTitle(m), v: m.days.map(v => v.value), color: mcol(m), w: 2.2, fmt: f}]})}</a>`; }).join('');
 }
-const LAB_EN = {ferritin:'Ferritin', hemoglobin:'Haemoglobin', vitaminD:'Vitamin D (25-OH)', crp:'hs-CRP', testosterone:'Testosterone', cortisol:'Cortisol (morning)', ironSat:'Transferrin saturation', b12:'Vitamin B12', tsh:'TSH', ck:'Creatine kinase (CK)'};
+const LAB_EN = {ferritin:'Ferritin', hemoglobin:'Haemoglobin', vitaminD:'Vitamin D (25-OH)', crp:'hs-CRP', testosterone:'Testosterone', cortisol:'Cortisol (morning)', ironSat:'Transferrin saturation', b12:'Vitamin B12', tsh:'TSH', ck:'Creatine kinase (CK)',
+  hematocrit:'Haematocrit', rbc:'Red blood cells (RBC)', wbc:'White blood cells (WBC)', plt:'Platelets (PLT)', iron:'Iron', magnesium:'Magnesium', glucose:'Fasting glucose', insulin:'Fasting insulin',
+  cholesterol:'Total cholesterol', ldl:'LDL cholesterol', hdl:'HDL cholesterol', triglycerides:'Triglycerides', lpa:'Lipoprotein (a)', creatinine:'Creatinine', sodium:'Sodium', potassium:'Potassium'};
 const labName = l => LANG === 'en' ? LAB_EN[l.id] || l.name : l.name;
 const labState = l => { const v = l.values[l.values.length - 1].value; return l.low != null && v < l.low ? 'low' : l.high != null && v > l.high ? 'high' : 'ok'; };
 const labNum = v => Number(v).toLocaleString(LOC(), {maximumFractionDigits: Math.abs(v) < 10 ? 2 : 1});
@@ -1589,7 +1596,7 @@ function chrome() {
   markTab(TAB);
   $('#langBtn').textContent = t('otherLang');
   $('#bigBtn').title = t('larger');
-  $('#bgBtn').textContent = photo ? t('waterBg') : t('ownBg');
+  $('#bgBtn').textContent = photo ? t('phoneBg') : t('ownBg');
 }
 function countdown(d) {
   const r = d.race; if (!r) return '';
@@ -1663,7 +1670,7 @@ addEventListener('scroll', hideTip, {passive:true});
 // ---------- tło: świt nad wodą w porcie, rysowany na miejscu (bez zdjęć z sieci) ----------
 function scene() {
   const cv = $('#scene');
-  if (photo) return;
+  if (cv.style.display === 'none') return;
   const vw = cv.clientWidth || innerWidth, vh = cv.clientHeight || innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
   const hero = $('#hero').getBoundingClientRect(), HZ = Math.round(Math.max(150, Math.min(300, hero.bottom + scrollY - 2)));
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
@@ -1752,17 +1759,19 @@ function sceneSoon() {
 }
 addEventListener('resize', () => { sceneSoon(); movePill(); clearTimeout(window.redraw); window.redraw = setTimeout(drawCharts, 120); });
 
-// ---------- własne zdjęcie w tle (zostaje tylko w tej przeglądarce) ----------
-let photo = null;
+// ---------- tło: wybrane w telefonie, a w tej przeglądarce można je przykryć własnym zdjęciem ----------
+let photo = null, phoneBg = {kind: 'dawn', url: ''};
 try { photo = localStorage.getItem('tt-bg'); } catch {}
-function setPhoto(url) {
-  photo = url;
+function paintBg() {
+  const url = photo || (phoneBg.kind === 'photo' ? phoneBg.url : ''), black = !url && phoneBg.kind === 'black';
   $('#photo').style.display = url ? 'block' : 'none';
   $('#photo').style.backgroundImage = url ? `url(${url})` : '';
-  $('#scene').style.display = url ? 'none' : 'block';
-  $('#bgBtn').textContent = url ? t('waterBg') : t('ownBg');
+  $('#scene').style.display = url || black ? 'none' : 'block';
+  document.documentElement.classList.toggle('blackbg', black);
+  $('#bgBtn').textContent = photo ? t('phoneBg') : t('ownBg');
   sceneKey = ''; sceneSoon();
 }
+function setPhoto(url) { photo = url; paintBg(); }
 $('#bgBtn').onclick = () => { if (photo) { try { localStorage.removeItem('tt-bg'); } catch {} setPhoto(null); } else $('#bgFile').click(); };
 $('#bgFile').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
@@ -1803,7 +1812,9 @@ function complete(d) {
 function load(text) {
   let data;
   try { data = complete(JSON.parse(text)); } catch (e) { alert(t('badFile')); return; }
-  DATA = data; route();
+  DATA = data;
+  phoneBg = {kind: data.backdrop || 'dawn', url: /^[A-Za-z0-9+/=]+$/.test(data.photo || '') ? 'data:image/jpeg;base64,' + data.photo : ''};
+  paintBg(); route();
 }
 
 LANG = detectLang();
