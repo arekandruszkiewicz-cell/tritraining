@@ -64,6 +64,11 @@ p{margin:8px 0 0}
 .stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:10px}
 .stat b{display:block;font-size:1.28rem;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
 .stat>span{display:block;font-size:.8rem;color:var(--ink3)}
+.tri .stats .stat:first-child b{font-size:2.3rem;line-height:1.1}
+.tribar{display:flex;gap:2px;height:10px;margin:14px 0 6px}
+.tribar i{display:block;border-radius:3px;min-width:2px}
+.trigrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:22px;align-items:start;margin-top:4px}
+@media (max-width:760px){.trigrid{grid-template-columns:minmax(0,1fr)}}
 .factor{display:flex;align-items:center;gap:9px;padding:6px 0;border-top:1px solid var(--hair);font-size:.9rem}
 .factor .k{color:var(--ink2)}
 .note{color:var(--ink2);font-size:.9rem;margin-top:9px}
@@ -395,6 +400,18 @@ const S = {
   weeksN:[n => `${n} ${n === 1 ? 'tydzień' : 'tyg.'}`, n => `${n} ${n === 1 ? 'week' : 'weeks'}`],
   predT:['Prognozy startowe','Race predictions'], hFinish:['Czas','Finish'], fitAge:['wiek sprawnościowy','fitness age'], ageL:['wiek','age'],
   predSrc:[s => `Model Danielsa (VDOT) ${s}.`, s => `Daniels’ VDOT model ${s}.`],
+  triT:['Prognoza triatlonu','Triathlon forecast'], triTotal:['czas całości','finish time'], triGoal:['cel','goal'],
+  triShort:['brakuje do celu','short of goal'], triAhead:['zapas do celu','ahead of goal'], triTrans:['Zmiany','Transitions'],
+  triFaster:[(v, w) => `O ${v} szybciej niż ${w} tyg. temu.`, (v, w) => `${v} faster than ${w} ${w === 1 ? 'week' : 'weeks'} ago.`],
+  triSlower:[(v, w) => `O ${v} wolniej niż ${w} tyg. temu.`, (v, w) => `${v} slower than ${w} ${w === 1 ? 'week' : 'weeks'} ago.`],
+  triSame:[w => `Bez wyraźnej zmiany przez ${w} tyg.`, w => `No real change over ${w} ${w === 1 ? 'week' : 'weeks'}.`],
+  triSwimSets:[n => `Pływanie z ${n} ${n === 1 ? 'odcinka' : 'odcinków'}`, n => `Swim from ${n} ${n === 1 ? 'set' : 'sets'}`],
+  triSwimOwn:['Pływanie z Twojego tempa','Swim from your own pace'], triSwimStd:['Pływanie z tempa domyślnego (ustaw swoje w telefonie)','Swim from the default pace (set yours on the phone)'],
+  triBike:[(f, m) => `rower z FTP ${f} W i ${m} kg`, (f, m) => `bike from FTP ${f} W and ${m} kg`], triNoBike:['rower bez FTP — pominięty','no FTP — bike left out'],
+  triRunRace:['bieg z Twojego startu','run from your race'], triRunVo2:['bieg z VO₂max','run from VO₂max'],
+  triRunRuns:[n => `bieg z ${n} ${n === 1 ? 'mocnego biegu' : 'mocnych biegów'}`, n => `run from ${n} hard ${n === 1 ? 'run' : 'runs'}`], triNoRun:['brak danych do biegu — pominięty','no run data — run left out'],
+  triPartial:['Do pełnego czasu brakuje FTP albo mocnych biegów.','A full finish time needs FTP and hard runs.'],
+  triNote:['Rower liczony dla płaskiej trasy bez wiatru. To szacunek, nie wynik.','The bike assumes a flat course with no wind. An estimate, not a result.'],
   kmT:['Kilometry w tygodniach','Weekly distance'], avg4:['średnio z 4 tygodni','4-week average'],
   splitT:['Podział treningu — 28 dni','Training split — 28 days'], hoursL:['godz.','hours'],
   focusT:['Intensywność — 28 dni','Intensity — 28 days'], z1f:['spokojnie, do 82% HRmax','easy, below 82% HRmax'], z2f:['próg, 82–87%','threshold, 82–87%'], z3f:['mocno, ponad 87%','hard, above 87%'],
@@ -1312,6 +1329,37 @@ function predictionsCard(R, cls) {
     <div class="stats">${R.vdot != null ? stat(cnt(R.vdot, 1), 'VDOT') : ''}${R.fitnessAge != null ? stat(cnt(R.fitnessAge), t('fitAge')) : ''}${R.age != null ? stat(R.age, t('ageL')) : ''}</div>
     ${R.source ? src(t('predSrc', esc(R.source))) : ''}</div>`;
 }
+const TRI_DIST = {sprint:['Sprint','Sprint'], olympic:['Olimpijski','Olympic'], middle:['Średni (70.3)','Middle (70.3)'], long:['Długi (140.6)','Long (140.6)']};
+// Prognoza triatlonu z telefonu: czas całości i cel, etapy, zmiana w tygodniach.
+function triCard(T) {
+  if (!T?.legs?.length) return '';
+  const name = TRI_DIST[T.distance]?.[LANG === 'en' ? 1 : 0] || T.distance;
+  const legName = l => l.pace == null ? t('triTrans') : t('sp_' + l.id);
+  const paceText = l => l.id === 'swim' ? `${pace(l.pace)}/100 m` : l.id === 'bike' ? `${num(l.pace, 1)} km/h` : `${pace(l.pace)}/km`;
+  const all = sum(T.legs.map(l => l.seconds)) || 1;
+  const bar = `<div class="tribar">${T.legs.map(l => `<i style="flex:${l.seconds / all};background:${l.pace == null ? '#62788c' : HEX[l.id]}" ${tipAttr(`<b>${esc(legName(l))}</b><br>${clock(l.seconds)}`)}></i>`).join('')}</div>`;
+  const diff = T.total != null && T.goal ? T.total - T.goal : null;
+  const head = T.total == null ? `<p class="muted">${t('triPartial')}</p>` : `<div class="stats">${stat(clock(T.total), t('triTotal'))}${T.goal ? stat(clock(T.goal), t('triGoal')) : ''}${diff != null ? stat(`<span style="color:${diff > 30 ? '#ff9f43' : '#5fd38d'}">${clock(Math.abs(diff))}</span>`, t(diff > 0 ? 'triShort' : 'triAhead')) : ''}</div>`;
+  const rows = T.legs.filter(l => l.pace != null).map(l => `<tr><td>${dot(COL[l.id])} ${esc(legName(l))}</td><td class="r muted">${paceText(l)}</td><td class="r"><b>${clock(l.seconds)}</b></td></tr>`).join('')
+    + `<tr><td>${dot('#62788c')} ${t('triTrans')}</td><td></td><td class="r"><b>${clock(sum(T.legs.filter(l => l.pace == null).map(l => l.seconds)))}</b></td></tr>`;
+  let trend = '';
+  const pts = T.trend || [];
+  if (pts.length > 1) {
+    const weeks = Math.max(1, Math.round((new Date(pts.at(-1).date) - new Date(pts[0].date)) / 6048e5)), change = pts.at(-1).total - pts[0].total;
+    // Na osi godziny i minuty — pełny zapis z sekundami nie mieści się na marginesie.
+    const axisTime = (v, axis) => axis && v >= 3600 ? `${Math.floor(v / 3600)}:${p2(Math.round(v % 3600 / 60) % 60)}` : clock(v);
+    const goal = T.goal && Math.abs(T.goal - T.total) < T.total * .08 ? {name: t('triGoal'), v: pts.map(() => T.goal), color: '#5fd38d', w: 1.4, fmt: axisTime} : null;
+    trend = chart({x: pts.map((_, i) => i), h: 190, xfmt: i => shortD(pts[i].date), series: [...(goal ? [goal] : []),
+      {name: t('triTotal'), v: pts.map(p => p.total), color: '#f4f8fb', w: 3, fmt: axisTime, dots: true}]})
+      + `<p class="note">${Math.abs(change) < 30 ? t('triSame', weeks) : t(change < 0 ? 'triFaster' : 'triSlower', clock(Math.abs(change)), weeks)}</p>`;
+  }
+  const sources = [T.swimManual ? t('triSwimOwn') : T.swimSets ? t('triSwimSets', T.swimSets) : t('triSwimStd'),
+    T.ftp ? t('triBike', Math.round(T.ftp), Math.round(T.mass)) : t('triNoBike'),
+    T.runSource === 'race' ? t('triRunRace') : T.runSource === 'runs' ? t('triRunRuns', T.runCount) : T.runSource === 'vo2' ? t('triRunVo2') : t('triNoRun')].join(', ');
+  return `<div class="card c12 tri"><h2>${t('triT')} <small>${esc(name)}</small></h2>
+    <div class="trigrid"><div>${head}${bar}<table>${rows}</table></div>${trend ? `<div>${trend}</div>` : ''}</div>
+    ${src(`${esc(sources)}. ${t('triNote')}`)}</div>`;
+}
 let KM_SPORT = 'run';
 function kmCard(d, cls) {
   const weeks = weeksBack(d.today.date, 12);
@@ -1326,7 +1374,7 @@ function viewStart(d) {
   const title = r ? t('daysLeftTitle', r.daysLeft, r.name) : t('noRaceTitle');
   const title2 = !r ? t('noRaceHint') : r.phase ? t('phaseNow', phaseText(r.phase), r.cycleWeek, r.totalWeeks) : r.weeksToCycle != null ? t('cycleIn', r.weeksToCycle) : '';
   const pts = d.fitness || [], races = predictionsCard(d.races, 'c5');
-  let h = `<div class="grid">${timeline(d)}${races}${kmCard(d, races ? 'c7' : 'c12')}`;
+  let h = `<div class="grid">${timeline(d)}${triCard(d.tri)}${races}${kmCard(d, races ? 'c7' : 'c12')}`;
   if (pts.length > 1) h += `<div class="card c7"><h2>${t('form')} ${fitLegend()}</h2>${fitnessChart(pts.slice(-90))}</div>`;
   h += `<div class="card ${pts.length > 1 ? 'c5' : 'c12'}"><h2>${t('thresholds')}</h2>${thresholds(d, false)}</div>`;
   if (oldData(d)) h += hintCard('c12');
