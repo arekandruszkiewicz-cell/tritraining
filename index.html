@@ -380,7 +380,7 @@ const S = {
   formHead:[(c, r) => `Forma: ${c} pkt, ${r} w tydzień.`, (c, r) => `Fitness: ${c} points, ${r} a week.`],
   monthDone:[(a, b) => `zrobione ${a} z ${b}`, (a, b) => `${a} of ${b} done`], monthHead:[(a, b) => `W tym miesiącu zrobione ${a} z ${b}.`, (a, b) => `${a} of ${b} done this month.`],
   monthPlan:['Plan i wykonanie','Plan vs done'], sessionsL:['sesji','sessions'], missed:['opuszczone','missed'], toGo:['przed Tobą','to go'],
-  monthSrc:['Zrobione: tego dnia jest zapisany trening, tak jak w telefonie.','Done: a workout was recorded that day, as on the phone.'],
+  monthSrc:['Zrobione: jest trening z tego dnia w tej samej dyscyplinie (albo uruchomiony z tej pozycji planu). Jeden trening zalicza jedną pozycję, tak jak w telefonie.','Done: a workout that day in the same discipline (or started from that plan item). One workout counts for one item, as on the phone.'],
   sleptTitle:[v => `Ostatni sen: ${v}.`, v => `Last sleep: ${v}.`], debtTitle:[v => `Dług snu z 7 nocy: ${v}.`, v => `Sleep debt over 7 nights: ${v}.`],
   noDebtTitle:['Bez większego długu snu.','No real sleep debt.'], noSleepTitle:['Brak danych o śnie — załóż zegarek na noc.','No sleep data — wear the watch at night.'],
   readyNow:[(r, s) => `Gotowość dziś ${r}/100${s ? ' — ' + s.toLowerCase() : ''}.`, (r, s) => `Readiness today ${r}/100${s ? ' — ' + s.toLowerCase() : ''}.`],
@@ -419,6 +419,11 @@ const S = {
   triSwimOwn:['Pływanie z Twojego tempa','Swim from your own pace'], triSwimStd:['Pływanie z tempa domyślnego (ustaw swoje w telefonie)','Swim from the default pace (set yours on the phone)'],
   triBike:[(f, s, m) => `rower z FTP ${f} W${s ? ` (${s})` : ''} i ${m} kg`, (f, s, m) => `bike from FTP ${f} W${s ? ` (${s})` : ''} and ${m} kg`], triNoBike:['rower bez FTP — pominięty','no FTP — bike left out'],
   ftp_own:['Twoje','yours'], ftp_apple:['z Apple','from Apple'], ftp_training:['z treningów','from training'],
+  triBikeT:[(f, o, p, m) => `rower z FTP ${f} W (Twoje ${o} W, trend: ${p}) i ${m} kg`, (f, o, p, m) => `bike from FTP ${f} W (yours ${o} W, trend: ${p}) and ${m} kg`],
+  triMore:[o => `z treningów, więcej niż Twoje ${o} W`, o => `from training, above your ${o} W`], triTrend0:['bez zmian','unchanged'],
+  triRunRaceT:[p => `bieg z Twojego startu (trend: ${p})`, p => `run from your race (trend: ${p})`],
+  triBeat:['(szybciej niż wpisane)','(faster than entered)'], triBeatRun:['(szybciej niż wpisany start)','(faster than your race)'],
+  triTrendNote:['Trend: tempo i moc przy tym samym tętnie na spokojnych treningach, wobec okresu startu lub testu (najwyżej ±5%).','Trend: pace and power at the same heart rate in easy sessions, compared with the time of your race or test (at most ±5%).'],
   fc_tri:['Triathlon','Triathlon'], fc_run:['Bieg','Run'], triYours:['Twój start','your race'], runNone:['Brak mocnych biegów — wpisz ostatni start w telefonie.','No hard runs yet — enter your last race on the phone.'],
   triRunSegment:[(km, v) => `bieg z odcinka ${km} km w ${v}`, (km, v) => `run from a ${km} km segment in ${v}`],
   triHrMax:[(v, s) => `Tętno maksymalne ${v} (${s}).`, (v, s) => `Max heart rate ${v} (${s}).`],
@@ -1384,15 +1389,20 @@ function triBody(T, yours) {
       {name: t('triTotal'), v: pts.map(p => p.total), color: '#f4f8fb', w: 3, fmt: axisTime, dots: true}]})
       + `<p class="note">${Math.abs(change) < 30 ? t('triSame', weeks) : t(change < 0 ? 'triFaster' : 'triSlower', clock(Math.abs(change)), weeks)}</p>`;
   }
-  const run = T.segment ? t('triRunSegment', num(T.segment.meters / 1000), clock(T.segment.seconds))
-    : T.runSource === 'race' ? t('triRunRace') : T.runSource === 'runs' ? t('triRunRuns', T.runCount) : T.runSource === 'vo2' ? t('triRunVo2') : T.raceShare ? t('triRunTri') : t('triNoRun');
-  const sources = [T.swimBest ? t('triSwimBest', pace(T.swimBest)) : T.swimManual ? t('triSwimOwn') : T.swimSets ? t('triSwimSets', T.swimSets) : T.raceShare ? t('triSwimRace') : t('triSwimStd'),
-    T.ftp ? t('triBike', Math.round(T.ftp), T.ftpSource ? t('ftp_' + T.ftpSource) : '', Math.round(T.mass)) : T.raceShare ? t('triBikeRace') : t('triNoBike'),
-    run].join(', ');
+  // Trend formy z telefonu: „+1,8%” albo „bez zmian”.
+  const tp = v => Math.abs(v) < .5 ? t('triTrend0') : `${v > 0 ? '+' : '−'}${num(Math.abs(v), 1)}%`;
+  const run = T.segment ? t('triRunSegment', num(T.segment.meters / 1000), clock(T.segment.seconds)) + (T.runBeat ? ' ' + t('triBeatRun') : '')
+    : T.runSource === 'race' ? (T.runTrend != null ? t('triRunRaceT', tp(T.runTrend)) : t('triRunRace')) : T.runSource === 'runs' ? t('triRunRuns', T.runCount) : T.runSource === 'vo2' ? t('triRunVo2') : T.raceShare ? t('triRunTri') : t('triNoRun');
+  const bike = !T.ftp ? (T.raceShare ? t('triBikeRace') : t('triNoBike'))
+    : T.ftpTrend != null ? t('triBikeT', Math.round(T.ftp), Math.round(T.ftpEntered), tp(T.ftpTrend), Math.round(T.mass))
+    : t('triBike', Math.round(T.ftp), T.ftpEntered != null && T.ftpSource !== 'own' ? t('triMore', Math.round(T.ftpEntered)) : T.ftpSource ? t('ftp_' + T.ftpSource) : '', Math.round(T.mass));
+  const sources = [(T.swimBest ? t('triSwimBest', pace(T.swimBest)) : T.swimManual ? t('triSwimOwn') : T.swimSets ? t('triSwimSets', T.swimSets) : T.raceShare ? t('triSwimRace') : t('triSwimStd'))
+      + (T.swimBeat ? ' ' + t('triBeat') : ''), bike, run].join(', ');
+  const trendNote = T.runTrend != null || T.ftpTrend != null ? ' ' + t('triTrendNote') : '';
   const hr = T.hrMax && (T.segment || T.runSource === 'runs') ? ' ' + t('triHrMax', Math.round(T.hrMax), t('hr_' + (T.hrMaxSource || 'standard'))) : '';
   const raceUsed = T.raceShare ? ' ' + t('triRaceUsed', dateMed(new Date(T.raceDate)), T.raceShare) : '';
   return `<div class="trigrid"><div class="fclist">${rows}</div>${trend ? `<div>${trend}</div>` : ''}</div>
-    ${src(`${esc(sources)}.${esc(hr)}${esc(raceUsed)} ${t('triNote')}`)}`;
+    ${src(`${esc(sources)}.${esc(hr)}${esc(trendNote)}${esc(raceUsed)} ${t('triNote')}`)}`;
 }
 function runBody(R) {
   return `${R.items?.length ? `<table style="margin-top:6px"><tr><th>${t('hDist')}</th><th class="r">${t('hFinish')}</th><th class="r">${t('hPace')}</th></tr>${R.items.map(p => `<tr><td>${esc(raceName(p))}</td><td class="r"><b>${clock(p.seconds)}</b></td><td class="r muted">${pace(p.seconds / p.meters * 1000)}/km</td></tr>`).join('')}</table>` : `<p class="muted">${t('runNone')}</p>`}
